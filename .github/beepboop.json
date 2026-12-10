@@ -20,7 +20,7 @@
         },
         "versionLands": "via-version-pr"
       },
-      "promote": {
+      "release": {
         "publishWhen": "version-pr-merged",
         "workflow": {
           "file": "release-fsql.yml",
@@ -35,7 +35,7 @@
             "prefix": "v"
           },
           "inputs": {
-            "beepboop_operation": "publish"
+            "beepboop_operation": "release"
           },
           "setup": {
             "job": "publish",
