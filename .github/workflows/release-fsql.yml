@@ -15,8 +15,8 @@ on:
         type: choice
         options:
           - prepare
-          - publish
-        default: publish
+          - release
+        default: release
         required: true
 jobs:
   begin:
@@ -38,8 +38,8 @@ jobs:
         with:
           execution-id: ${{ inputs.beepboop_execution_id }}
           stream: main
-          operation: promote
-    if: ${{ inputs.beepboop_operation == 'publish' }}
+          operation: release
+    if: ${{ inputs.beepboop_operation == 'release' }}
   build-fsql:
     name: Build fsql (${{ matrix.target }})
     needs:
@@ -81,7 +81,7 @@ jobs:
         with:
           ref: ${{ needs.begin.outputs.sourceSha }}
           persist-credentials: false
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
         with:
           tool: cargo-auditable@0.7.7
           fallback: none
@@ -113,7 +113,7 @@ jobs:
           name: ${{ steps.asset.outputs.name }}
           path: dist/${{ steps.asset.outputs.name }}
           if-no-files-found: error
-    if: ${{ inputs.beepboop_operation == 'publish' }}
+    if: ${{ inputs.beepboop_operation == 'release' }}
   prepare:
     runs-on: ubuntu-latest
     steps:
@@ -160,7 +160,7 @@ jobs:
         with:
           execution-id: ${{ inputs.beepboop_execution_id }}
           stream: main
-          operation: promote
+          operation: release
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}
@@ -180,7 +180,7 @@ jobs:
         working-directory: dist
         run: |
           sha256sum -- * > checksums.txt
-      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         env:
           SYFT_SOURCE_NAME: ${{ github.event.repository.name }}
           SYFT_SOURCE_VERSION: ${{ fromJSON(steps.beepboop.outputs.context).version }}
@@ -217,7 +217,7 @@ jobs:
       - id: beepboop_refs
         uses: kjanat/beepboop/actions/publish-refs@v1
         env:
-          ${{ insert }}: ${{ fromJSON(steps.beepboop_token.outputs.gitId || '{}') }}
+          ${{ insert }}: ${{ fromJSON(steps.beepboop_token.outputs.git-identity || '{}') }}
         with:
           token: ${{ steps.beepboop_token.outputs.token }}
       - uses: kjanat/beepboop/actions/publish-release@v1
@@ -230,5 +230,5 @@ jobs:
     timeout-minutes: 210
     needs:
       - build-fsql
-    if: ${{ inputs.beepboop_operation == 'publish' }}
+    if: ${{ inputs.beepboop_operation == 'release' }}
 run-name: ${{ inputs.beepboop_title || github.workflow }}
