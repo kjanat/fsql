@@ -42,7 +42,7 @@
 		"@types/bun": "^1.4.2",
 		"biome": "npm:@biomejs/biome@^2.5.15",
 		"importmapify": "^1.7.0",
-		"runner-run": "^0.27.1",
+		"runner-run": "^0.28.0",
 		"tombi": "^1.7.3",
 		"tree-sitter": "^0.25.1",
 		"tree-sitter-cli": "^0.27.0",
