@@ -33,7 +33,7 @@ fs_at               = "0.2.1"
 renamore            = "0.3.2"
 winapi-util         = "0.1.11"
 windows-permissions = "0.2.4"
-windows-sys         = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+windows-sys         = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 
 [workspace.dependencies.tree-fucker]
 version = "0.1.0"
