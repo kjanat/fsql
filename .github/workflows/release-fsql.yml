@@ -15,8 +15,8 @@ on:
         type: choice
         options:
           - prepare
-          - publish
-        default: publish
+          - release
+        default: release
         required: true
 jobs:
   begin:
@@ -30,7 +30,7 @@ jobs:
       sourceSha: ${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}
       version: ${{ fromJSON(steps.beepboop.outputs.context).version }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: kjanat/beepboop/actions/begin@v1
@@ -38,8 +38,8 @@ jobs:
         with:
           execution-id: ${{ inputs.beepboop_execution_id }}
           stream: main
-          operation: promote
-    if: ${{ inputs.beepboop_operation == 'publish' }}
+          operation: release
+    if: ${{ inputs.beepboop_operation == 'release' }}
   build-fsql:
     name: Build fsql (${{ matrix.target }})
     needs:
@@ -77,11 +77,11 @@ jobs:
             ext: .exe
             asset: fsql-aarch64-pc-windows-msvc.exe
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.begin.outputs.sourceSha }}
           persist-credentials: false
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@v2
         with:
           tool: cargo-auditable@0.7.7
           fallback: none
@@ -108,12 +108,12 @@ jobs:
           cargo auditable build --manifest-path "${MANIFEST}" --release --locked --bin "${BINARY}" --target "${TARGET}"
           target="$(cargo metadata --manifest-path "${MANIFEST}" --format-version 1 --no-deps | jq -r .target_directory)"
           cp "${target}/${TARGET}/release/${BINARY}${EXT}" "dist/${ASSET}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.asset.outputs.name }}
           path: dist/${{ steps.asset.outputs.name }}
           if-no-files-found: error
-    if: ${{ inputs.beepboop_operation == 'publish' }}
+    if: ${{ inputs.beepboop_operation == 'release' }}
   prepare:
     runs-on: ubuntu-latest
     steps:
@@ -130,7 +130,8 @@ jobs:
         with:
           ref: ${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}
           persist-credentials: false
-      - uses: kjanat/beepboop/actions/prepare@v1
+      - name: Apply release changes
+        uses: kjanat/beepboop/actions/prepare@v1
         with:
           mode: apply
           context: ${{ steps.beepboop.outputs.context }}
@@ -140,7 +141,8 @@ jobs:
           cargo check --workspace --all-targets
           cargo test --workspace
           uv lock
-      - uses: kjanat/beepboop/actions/prepare@v1
+      - name: Submit release changes
+        uses: kjanat/beepboop/actions/prepare@v1
         with:
           mode: submit
           context: ${{ steps.beepboop.outputs.context }}
@@ -160,7 +162,7 @@ jobs:
         with:
           execution-id: ${{ inputs.beepboop_execution_id }}
           stream: main
-          operation: promote
+          operation: release
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}
@@ -171,7 +173,7 @@ jobs:
         with:
           execution-id: ${{ steps.beepboop.outputs.execution-id }}
           credentials: '{"CARGO_REGISTRY_TOKEN":"crates-io"}'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -180,7 +182,7 @@ jobs:
         working-directory: dist
         run: |
           sha256sum -- * > checksums.txt
-      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - uses: anchore/sbom-action@v0
         env:
           SYFT_SOURCE_NAME: ${{ github.event.repository.name }}
           SYFT_SOURCE_VERSION: ${{ fromJSON(steps.beepboop.outputs.context).version }}
@@ -192,10 +194,10 @@ jobs:
           output-file: dist/${{ github.event.repository.name }}.spdx.json
           upload-artifact: false
           upload-release-assets: false
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      - uses: actions/attest@v4
         with:
           subject-checksums: dist/checksums.txt
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      - uses: actions/attest@v4
         with:
           subject-checksums: dist/checksums.txt
           sbom-path: dist/${{ github.event.repository.name }}.spdx.json
@@ -217,7 +219,7 @@ jobs:
       - id: beepboop_refs
         uses: kjanat/beepboop/actions/publish-refs@v1
         env:
-          ${{ insert }}: ${{ fromJSON(steps.beepboop_token.outputs.gitId || '{}') }}
+          ${{ insert }}: ${{ fromJSON(steps.beepboop_token.outputs.git-identity || '{}') }}
         with:
           token: ${{ steps.beepboop_token.outputs.token }}
       - uses: kjanat/beepboop/actions/publish-release@v1
@@ -230,5 +232,5 @@ jobs:
     timeout-minutes: 210
     needs:
       - build-fsql
-    if: ${{ inputs.beepboop_operation == 'publish' }}
+    if: ${{ inputs.beepboop_operation == 'release' }}
 run-name: ${{ inputs.beepboop_title || github.workflow }}
