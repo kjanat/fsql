@@ -41,7 +41,7 @@
 	"catalog": {
 		"@types/bun": "^1.4.2",
 		"biome": "npm:@biomejs/biome@^2.5.15",
-		"importmapify": "^1.7.0",
+		"importmapify": "^2.0.0",
 		"runner-run": "^0.27.1",
 		"tombi": "^1.7.3",
 		"tree-sitter": "^0.25.1",
