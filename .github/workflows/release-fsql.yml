@@ -135,7 +135,7 @@ jobs:
         with:
           mode: apply
           context: ${{ steps.beepboop.outputs.context }}
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
       - name: Prepare and validate
         run: |
           cargo check --workspace --all-targets
